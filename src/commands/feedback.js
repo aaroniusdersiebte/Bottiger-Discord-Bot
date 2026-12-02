@@ -10,6 +10,10 @@
  *
  * Komponenten-Routing: index.js leitet customIds mit Präfix feedback_/ticket_ an
  * handleInteraction() weiter.
+ *
+ * Zentraler Support-Modus (config.support.enabled, nur Betreiber-Bot): execute() übergibt an
+ * src/support/centralFeedback.js – Tickets gehen dann direkt ins zentrale Ticket-System
+ * (Präfix support_ für alle Komponenten), Zappify muss nicht laufen.
  */
 const {
   SlashCommandBuilder,
@@ -20,6 +24,8 @@ const {
   TextInputBuilder,
   TextInputStyle,
 } = require('discord.js');
+const { reasonText } = require('../utils/ticketTexts');
+const centralFeedback = require('../support/centralFeedback');
 
 const MAX_IMAGE = 8 * 1024 * 1024;
 const PENDING_TTL_MS = 15 * 60 * 1000;
@@ -31,26 +37,8 @@ function _prune() {
   for (const [k, v] of pending) if (now - v.at > PENDING_TTL_MS) pending.delete(k);
 }
 
-function _formatWait(sec) {
-  const s = Math.max(1, Number(sec) || 1);
-  return s >= 90 ? `${Math.ceil(s / 60)} Minuten` : `${s} Sekunden`;
-}
-
-/** Ablehnungsgrund von Zappify in einen freundlichen Satz übersetzen. */
-function _reasonText(res) {
-  switch (res && (res.reason || res.error)) {
-    case 'banned': return '🚫 Du kannst gerade keine Tickets einreichen.';
-    case 'too_many_open': return `⏳ Du hast schon ${res.max || 'mehrere'} offene Tickets. Sobald eins bearbeitet ist, kannst du wieder etwas einreichen.`;
-    case 'cooldown': return `⏳ Kurz durchatmen: Du kannst in ${_formatWait(res.retryInSec)} wieder ein Ticket einreichen.`;
-    case 'image_rejected': return '❌ Der Screenshot konnte nicht verarbeitet werden. Bitte als PNG/JPG erneut versuchen.';
-    case 'title_too_short': return '❌ Der Titel ist zu kurz.';
-    case 'text_too_short': return '❌ Bitte beschreib es etwas genauer.';
-    case 'offline': return '😴 Der Streamer ist gerade nicht erreichbar (Zappify läuft nicht). Bitte später erneut versuchen.';
-    default:
-      if (res && res.status === 403) return '🔒 Das Ticket-System ist gerade ausgeschaltet.';
-      return '❌ Das hat leider nicht geklappt. Bitte später erneut versuchen.';
-  }
-}
+/** Ablehnungsgrund in einen freundlichen Satz übersetzen (gemeinsam mit dem zentralen Modus). */
+const _reasonText = reasonText;
 
 function _typeButtons() {
   return new ActionRowBuilder().addComponents(
@@ -218,6 +206,8 @@ module.exports = {
     ),
 
   async execute(interaction, client) {
+    if (client.supportCentral) return centralFeedback.execute(interaction, client);
+
     await interaction.deferReply({ ephemeral: true });
 
     const attachment = interaction.options.getAttachment('screenshot');

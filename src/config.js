@@ -33,8 +33,20 @@ const pick = (envKey, settingsKey, def = undefined) => {
 
 const profile = process.env.ZAPPIFY_BOT_PROFILE === 'customer' ? 'customer' : 'playground';
 
+// Zentraler Support-Modus (nur Betreiber-Bot): Tickets gehen direkt an die Supabase-Edge-
+// Function `discord-support` statt an die lokale Zappify-API. Im Kunden-Profil NIE aktiv.
+const supportUrl = String(process.env.ZAPPIFY_SUPPORT_URL || '').trim();
+const supportSecret = String(process.env.DISCORD_SUPPORT_SECRET || '').trim();
+
 module.exports = {
   profile,
+
+  support: {
+    url: supportUrl,
+    secret: supportSecret,
+    forumChannelId: process.env.SUPPORT_FORUM_CHANNEL_ID || null,
+    enabled: profile !== 'customer' && /^https:\/\//.test(supportUrl) && supportSecret.length > 0,
+  },
 
   discord: {
     token: process.env.DISCORD_TOKEN,

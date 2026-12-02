@@ -17,6 +17,27 @@ if (process.argv.includes('--deploy')) {
   return;
 }
 
+// Einzel-Instanz: läuft schon ein anderer Bot (Zappify-Kind oder eigenständiger Betrieb,
+// scripts/standalone.js)? Dann sofort raus mit Exit-Code 3 („läuft schon“).
+// Die eigene PID in der PID-Datei zählt nicht: Zappify schreibt sie direkt nach dem spawn.
+{
+  const nodePath = require('path');
+  const pidFile = require('./utils/pidFile');
+  const stateDir = nodePath.dirname(require('./config').paths.pendingBotNotifications);
+  const other = pidFile.findOtherInstance(stateDir);
+  if (other) {
+    console.log(`[Bot] Bot läuft bereits (PID ${other.pid}) – beende`);
+    // Hat Zappify die PID-Datei gerade mit unserer PID überschrieben, den laufenden Bot
+    // wieder eintragen – sonst löscht Zappify die Datei beim Exit und übernimmt ihn später nicht.
+    const pidPath = nodePath.join(stateDir, pidFile.PID_FILE);
+    const cur = pidFile.readJson(pidPath);
+    if (!cur || cur.pid === process.pid || !pidFile.pidAlive(cur.pid)) {
+      pidFile.writeJson(pidPath, { pid: other.pid, entry: other.entry, startedAt: Date.now() });
+    }
+    process.exit(3);
+  }
+}
+
 const { Client, GatewayIntentBits, Collection, Partials, ActivityType } = require('discord.js');
 const feedbackCommand = require('./commands/feedback');
 const config = require('./config');
@@ -29,6 +50,8 @@ const BingoService = require('./services/BingoService');
 const BingoImageGenerator = require('./services/BingoImageGenerator');
 const AccountLinkService = require('./services/AccountLinkService');
 const SSPGameManager = require('./services/SSPGameManager');
+const { isCommandEnabled } = require('./commands/_filter');
+const centralFeedback = require('./support/centralFeedback');
 
 // ========== BOT INITIALISIERUNG ==========
 
@@ -100,14 +123,26 @@ fanartForward.register(client);
 const AppEventQueueService = require('./services/AppEventQueueService');
 client.appEventQueue = new AppEventQueueService(client, config);
 
+// Zentraler Support-Modus (nur Betreiber-Bot mit ZAPPIFY_SUPPORT_URL + DISCORD_SUPPORT_SECRET,
+// nie im Kunden-Profil): /feedback, /tickets, /konto sprechen direkt mit dem zentralen
+// Ticket-System; ohne die Variablen bleibt alles beim Weg über die Zappify-API.
+if (config.support.enabled) {
+  const SupportCentralService = require('./services/SupportCentralService');
+  const SupportForumService = require('./services/SupportForumService');
+  const SupportNotificationPoller = require('./services/SupportNotificationPoller');
+  client.supportCentral = new SupportCentralService(config.support);
+  client.supportForum = new SupportForumService(client, config);
+  client.supportPoller = new SupportNotificationPoller(client, client.supportCentral, client.supportForum);
+  console.log('[Bot] 🎫 Zentraler Support-Modus aktiv');
+}
+
 // ========== COMMAND LOADING ==========
 
-// Im Kunden-Profil sind /docs + /sync-assets reine Aaronius-Produkt-Infra
-const CUSTOMER_EXCLUDED_COMMANDS = new Set(['docs.js', 'sync-assets.js']);
-
+// Profil/Modus-Filter: commands/_filter.js (Kunden ohne /docs + /sync-assets,
+// /tickets + /konto nur im zentralen Support-Modus)
 console.log('[Bot] Lade Commands...');
 for (const { file, command } of commandRegistry) {
-  if (botProfile.isCustomer && CUSTOMER_EXCLUDED_COMMANDS.has(file)) continue;
+  if (!isCommandEnabled(file, command)) continue;
   if ('data' in command && 'execute' in command) {
     client.commands.set(command.data.name, command);
     console.log(`[Bot] ✅ Command geladen: /${command.data.name}`);
@@ -185,6 +220,12 @@ client.once('ready', async () => {
   // Rückkanal-Poller (Bild-Freigabe-DMs von Zappify)
   if (client.appEventQueue) client.appEventQueue.start();
 
+  // Zentraler Support-Modus: Forum-Tags sicherstellen + Rückkanal-Polling
+  if (client.supportCentral) {
+    if (client.supportForum?.enabled) await client.supportForum.ensureTags().catch(() => {});
+    client.supportPoller.start();
+  }
+
   setRandomPresence();
   setInterval(setRandomPresence, 15 * 60 * 1000);
 
@@ -209,6 +250,16 @@ client.on('interactionCreate', async (interaction) => {
       await feedbackCommand.handleInteraction(interaction, client);
     } catch (error) {
       if (error.code !== 10062) console.error('[Bot] ❌ Fehler im Ticket-System:', error);
+    }
+    return;
+  }
+
+  // Zentrales Ticket-System: Formulare, „Trotzdem einreichen“, +1, Antworten
+  if ((interaction.isButton() || interaction.isModalSubmit()) && interaction.customId.startsWith('support_')) {
+    try {
+      await centralFeedback.handleInteraction(interaction, client);
+    } catch (error) {
+      if (error.code !== 10062) console.error('[Bot] ❌ Fehler im Support-System:', error);
     }
     return;
   }
@@ -266,6 +317,7 @@ process.on('SIGINT', async () => {
   try { client.assetSyncService?.stop(); } catch { /* noop */ }
   try { client.memeSyncService?.stop(); } catch { /* noop */ }
   try { badWordAlertPoller?.stop(); } catch { /* noop */ }
+  try { client.supportPoller?.stop(); } catch { /* noop */ }
   await client.destroy();
   console.log('[Bot] ✅ Bot gestoppt');
   process.exit(0);

@@ -50,3 +50,9 @@ config/leaderboard-state.json
 ### Build-Artefakt (esbuild-Bundle fuer die Zappify-Auslieferung) ###
 dist/
 config/overview-state.json
+
+### Laufzeit-State Bot-Prozess (Zappify / eigenstaendiger Betrieb) ###
+config/zappify-bot.pid.json
+config/standalone-bot.lock.json
+config/pending-bot-notifications.json
+logs/

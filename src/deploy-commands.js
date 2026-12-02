@@ -6,15 +6,14 @@
  *   node src/index.js --deploy        (von Zappify getriggert)
  *
  * Guild-only wenn DISCORD_GUILD_ID gesetzt (sofort aktiv), sonst global.
+ * Profil/Modus-Filter: commands/_filter.js (Kunden ohne /docs, /sync-assets;
+ * /tickets + /konto nur im zentralen Support-Modus).
  */
 
 const { REST, Routes } = require('discord.js');
 const config = require('./config');
-const botProfile = require('./botProfile');
 const commandRegistry = require('./commands/_registry');
-
-// /docs + /sync-assets sind reine Aaronius-Produkt-Infra
-const CUSTOMER_EXCLUDED = new Set(['docs.js', 'sync-assets.js']);
+const { isCommandEnabled } = require('./commands/_filter');
 
 /**
  * Sammelt und registriert alle Commands.
@@ -24,7 +23,7 @@ async function run() {
   const commands = [];
   console.log('[Deploy] Sammle Commands...');
   for (const { file, command } of commandRegistry) {
-    if (botProfile.isCustomer && CUSTOMER_EXCLUDED.has(file)) continue;
+    if (!isCommandEnabled(file, command)) continue;
     if ('data' in command) {
       commands.push(command.data.toJSON());
       console.log(`[Deploy] ✅ ${file} -> /${command.data.name}`);

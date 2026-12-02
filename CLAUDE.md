@@ -182,6 +182,39 @@ Discord.js Client wird erweitert mit:
 **Command-Übersicht**: Bei Command-Änderungen die Liste in Zappify
 `src/shared/discordBotCommands.js` mitpflegen (wird im Discord-Bot-Tab angezeigt).
 
+## Eigenständiger Betrieb (ohne Zappify)
+
+- `start-bot.vbs` (versteckt) bzw. `start-bot.bat` (sichtbar) starten `node scripts/standalone.js`:
+  Supervisor für `node src/index.js` (cwd Repo-Root, `.env`), Neustart mit Backoff 5 s → max 5 min
+  (Zähler zurück nach 10 min stabilem Lauf), Log `logs/standalone.log` (Rotation 5 MB, 1 Backup).
+- Der Supervisor schreibt die Kind-PID im Zappify-Format nach `config/zappify-bot.pid.json`
+  (`{pid, entry, startedAt}`, entry = absoluter Pfad zu `src/index.js`) → Zappify übernimmt den
+  laufenden Bot statt ihn doppelt zu starten. Zusätzlich `config/standalone-bot.lock.json`.
+- **Einzel-Instanz** (`src/utils/pidFile.js`, früh in `src/index.js`): läuft laut PID-Datei oder
+  Lock ein ANDERER Bot-Prozess (lebt + Kommandozeile enthält `entry`) → Exit-Code 3. Die eigene PID
+  in der PID-Datei zählt nicht (Zappify schreibt sie direkt nach dem spawn) – deshalb das separate
+  Lock des Supervisors. Exit 3 → Supervisor wartet 60 s und versucht es erneut.
+- `--deploy` ist vom Instanz-Check ausgenommen (läuft parallel zum Bot).
+
+## Zentraler Support-Modus (nur Betreiber-Bot)
+
+Aktiv, wenn `ZAPPIFY_SUPPORT_URL` + `DISCORD_SUPPORT_SECRET` gesetzt sind und das Profil nicht
+`customer` ist (`config.support.enabled`). Sonst exakt altes Verhalten über die Zappify-API.
+
+- API: `src/services/SupportCentralService.js` → Supabase-Edge-Function `discord-support`
+  (Aktionen siehe Kopfkommentar `visual/public/supabase/functions/discord-support/index.ts`).
+  Secret nie loggen, Logs nur Ticket-Nummern.
+- `/feedback` → `src/support/centralFeedback.js` (Präfix `support_` für alle Komponenten):
+  Eligibility → Bug/Idee → Formular → Ähnlich-Suche (+1 oder „Trotzdem einreichen“) → `create`.
+- Ideen zusätzlich als Forum-Beitrag (`SUPPORT_FORUM_CHANNEL_ID`, `SupportForumService`, Status-Tags
+  „Neu/Angenommen/In Arbeit/Erledigt/Abgelehnt“). **Bugs nie ins Forum**, nie Staff-Antworten öffentlich.
+- Rückkanal: `SupportNotificationPoller` (alle 60 s `pending` → PNs → `mark`).
+- `/tickets`, `/konto verknuepfen|trennen` nur in diesem Modus (Filter `src/commands/_filter.js`,
+  gilt für Laden UND `deploy-commands.js`).
+- Einmal-Import alter lokaler Tickets: `node scripts/import-local-tickets.js [--dry-run]`.
+
+**Env-Variablen:** `ZAPPIFY_SUPPORT_URL`, `DISCORD_SUPPORT_SECRET`, `SUPPORT_FORUM_CHANNEL_ID` (optional).
+
 ## Discord.js Patterns
 
 **Interaction Types:**
