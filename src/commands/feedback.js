@@ -23,6 +23,7 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  MessageFlags,
 } = require('discord.js');
 const { reasonText } = require('../utils/ticketTexts');
 const centralFeedback = require('../support/centralFeedback');
@@ -98,7 +99,7 @@ const ID_RE = /^[a-f0-9]{16}$/;
 async function _safeReply(interaction, payload) {
   try {
     if (interaction.deferred || interaction.replied) await interaction.editReply(payload);
-    else await interaction.reply({ ephemeral: true, ...payload });
+    else await interaction.reply({ flags: MessageFlags.Ephemeral, ...payload });
   } catch (err) {
     if (err.code !== 10062) console.warn('[Feedback] Antwort fehlgeschlagen:', err.message);
   }
@@ -122,7 +123,7 @@ async function handleInteraction(interaction, client) {
   // 2) Formular abgeschickt -> Ticket an Zappify
   if (interaction.isModalSubmit() && id.startsWith('feedback_modal:')) {
     const type = id.split(':')[1] === 'bug' ? 'bug' : 'idea';
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     _prune();
     const shot = pending.get(interaction.user.id);
     const res = await api.submitTicket({
@@ -159,7 +160,7 @@ async function handleInteraction(interaction, client) {
   if (interaction.isModalSubmit() && id.startsWith('ticket_reply_modal:')) {
     const ticketId = id.slice('ticket_reply_modal:'.length);
     if (!ID_RE.test(ticketId)) return true;
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const res = await api.replyTicket(ticketId, interaction.user.id, interaction.fields.getTextInputValue('text'));
     if (!res.ok) {
       const text = res.error === 'not_found' ? '❌ Dieses Ticket gibt es nicht mehr.' : _reasonText(res);
@@ -174,7 +175,7 @@ async function handleInteraction(interaction, client) {
   if (interaction.isStringSelectMenu() && id === 'ticket_vote') {
     const ticketId = interaction.values[0];
     if (!ID_RE.test(ticketId || '')) return true;
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const res = await api.voteTicket(ticketId, interaction.user.id);
     if (!res.ok) {
       const text = res.error === 'not_votable' || res.error === 'not_found'
@@ -208,7 +209,7 @@ module.exports = {
   async execute(interaction, client) {
     if (client.supportCentral) return centralFeedback.execute(interaction, client);
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     const attachment = interaction.options.getAttachment('screenshot');
     if (attachment) {

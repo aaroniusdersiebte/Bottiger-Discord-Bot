@@ -6,7 +6,7 @@
  * - /bingo win <username> <platform> - Gewinn melden
  */
 
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -91,14 +91,14 @@ const LINK_HINT = 'Verknuepfe deinen Account einmalig mit `/link` - dann brauchs
  * /bingo start - Bingo-Karte anfordern
  */
 async function handleStart(interaction, client) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     // Pruefen ob Bingo-Service verfuegbar
     if (!client.bingoService) {
       await interaction.editReply({
         content: '❌ Bingo-Service nicht verfuegbar. Bitte spaeter versuchen.',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -109,7 +109,7 @@ async function handleStart(interaction, client) {
     if (!status || !status.active) {
       await interaction.editReply({
         content: '❌ Aktuell laeuft keine Bingo-Runde. Warte auf den Stream-Start!',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -119,7 +119,7 @@ async function handleStart(interaction, client) {
     if (!username) {
       await interaction.editReply({
         content: `❌ Ich kenne deinen Stream-Namen nicht. Gib ihn per \`username\` an - oder besser: ${LINK_HINT}`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -139,7 +139,7 @@ async function handleStart(interaction, client) {
 
       await interaction.editReply({
         content: `❌ Fehler: ${cardResult.error || 'Karte konnte nicht erstellt werden'}`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -151,7 +151,7 @@ async function handleStart(interaction, client) {
     console.error('[Bingo Command] Start-Fehler:', err);
     await interaction.editReply({
       content: '❌ Ein Fehler ist aufgetreten. Ist der Stream Visualizer aktiv?',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
   }
 }
@@ -204,14 +204,14 @@ async function sendCardMessage(interaction, cardData, client, username) {
 
       await interaction.editReply({
         content: '✅ Deine Bingo-Karte wurde dir per DM gesendet!',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
 
     } catch (dmError) {
       // DMs blockiert
       await interaction.editReply({
         content: '❌ Konnte keine DM senden. Bitte aktiviere DMs von Server-Mitgliedern!',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
     }
 
@@ -219,7 +219,7 @@ async function sendCardMessage(interaction, cardData, client, username) {
     console.error('[Bingo Command] Karten-Sende-Fehler:', err);
     await interaction.editReply({
       content: '❌ Fehler beim Erstellen der Karte.',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
   }
 }
@@ -263,7 +263,7 @@ function createEventSelectMenu(card) {
  * /bingo win - Gewinn melden
  */
 async function handleWin(interaction, client) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     const { username, platform } = resolveIdentity(interaction, client);
@@ -271,7 +271,7 @@ async function handleWin(interaction, client) {
     if (!client.bingoService) {
       await interaction.editReply({
         content: '❌ Bingo-Service nicht verfuegbar.',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -279,7 +279,7 @@ async function handleWin(interaction, client) {
     if (!username) {
       await interaction.editReply({
         content: `❌ Ich kenne deinen Stream-Namen nicht. Gib ihn per \`username\` an - oder besser: ${LINK_HINT}`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -290,7 +290,7 @@ async function handleWin(interaction, client) {
     if (!status || !status.active) {
       await interaction.editReply({
         content: '❌ Aktuell laeuft keine Bingo-Runde.',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -301,7 +301,7 @@ async function handleWin(interaction, client) {
     if (!result.success) {
       await interaction.editReply({
         content: `❌ ${result.error || 'Gewinn konnte nicht gemeldet werden'}`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -309,7 +309,7 @@ async function handleWin(interaction, client) {
     // Erfolg
     const points = result.points || 0;
     const winText = `🎉 **BINGO!** Du hast Platz **${result.position}** erreicht und erhaeltst **+${points} Punkte**!`;
-    await interaction.editReply({ content: winText, ephemeral: true });
+    await interaction.editReply({ content: winText, flags: MessageFlags.Ephemeral });
 
     // Zusaetzlich als DM (bleibt im Verlauf, auch nach dem Stream)
     try {
@@ -320,7 +320,7 @@ async function handleWin(interaction, client) {
     console.error('[Bingo Command] Win-Fehler:', err);
     await interaction.editReply({
       content: '❌ Ein Fehler ist aufgetreten.',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
   }
 }

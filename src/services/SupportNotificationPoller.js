@@ -19,6 +19,7 @@ const { buildCentralDmEmbed, replyComponents } = require('../utils/ticketTexts')
 
 const FIRST_DELAY_MS = 15 * 1000;
 const POLL_MS = 60 * 1000;
+const AUTH_FAIL_LIMIT = 3;
 const UNDELIVERABLE = new Set([50007, 10013, 50035]);
 const DM_STATUSES = new Set(['accepted', 'in_progress', 'done', 'rejected', 'waiting_user']);
 
@@ -35,6 +36,7 @@ class SupportNotificationPoller {
     this._timer = null;
     this._first = null;
     this._running = false;
+    this._authFails = 0;
   }
 
   start() {
@@ -151,7 +153,18 @@ class SupportNotificationPoller {
 
   async process() {
     const res = await this.central.pending();
-    if (!res.ok) return;
+    if (!res.ok) {
+      // Dauerhaftes 401 (Secret abgelaufen/falsch): nach 3x in Folge Poll stoppen + Marker für Zappify
+      if (res.status === 401) {
+        this._authFails++;
+        if (this._authFails >= AUTH_FAIL_LIMIT) {
+          this.stop();
+          console.warn(`[SupportPoller] AUTH_FAILED: ${AUTH_FAIL_LIMIT}x HTTP 401 in Folge – Rückkanal gestoppt, Support-Anbindung neu verbinden`);
+        }
+      }
+      return;
+    }
+    this._authFails = 0;
     const list = Array.isArray(res.data.notifications) ? res.data.notifications : [];
     if (!list.length) return;
 

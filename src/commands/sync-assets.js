@@ -5,7 +5,7 @@
  * mit den entsprechenden Forum-Threads auf Discord.
  */
 
-const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, EmbedBuilder, MessageFlags } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -30,13 +30,13 @@ module.exports = {
     if (!client.assetSyncService) {
       return interaction.reply({
         content: '❌ AssetSync-Service nicht konfiguriert. Setze `ASSET_THREAD_*` in der .env.',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
     }
 
     const kategorie = interaction.options.getString('kategorie');
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     try {
       const results = await client.assetSyncService.syncAll(kategorie);

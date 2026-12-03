@@ -7,7 +7,7 @@
  * das Bild in der Sticker-Bibliothek (FaceStickerModule.addSticker). Felder an die API:
  * command = Sticker-Name, category = Slot (head|eyes|nose|mouth).
  */
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { validateImage } = require('../utils/ImageValidator');
 const downloadImage = require('../utils/downloadImage');
 
@@ -48,7 +48,7 @@ module.exports = {
     if (restrictChannel && interaction.channelId !== restrictChannel) {
       await interaction.reply({
         content: `❌ Bitte \`/sticker-submit\` im dafür vorgesehenen Channel <#${restrictChannel}> nutzen.`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -60,12 +60,12 @@ module.exports = {
     if (attachment.size > MAX_SIZE) {
       await interaction.reply({
         content: `❌ Datei zu groß (${(attachment.size / 1024 / 1024).toFixed(1)}MB, max ${(MAX_SIZE / 1024 / 1024).toFixed(0)}MB).`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     let buffer;
     try {

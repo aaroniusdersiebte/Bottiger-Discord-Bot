@@ -17,7 +17,8 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  StringSelectMenuBuilder
+  StringSelectMenuBuilder,
+  MessageFlags,
 } = require('discord.js');
 
 const WEAPONS = {
@@ -147,7 +148,7 @@ class SSPGameManager {
     const game = this.games.get(gameId);
     if (!game || game.state !== 'configuring') return;
     if (interaction.user.id !== game.challengerId) {
-      return interaction.reply({ content: '❌ Das ist nicht deine Challenge!', ephemeral: true });
+      return interaction.reply({ content: '❌ Das ist nicht deine Challenge!', flags: MessageFlags.Ephemeral });
     }
 
     game.p1Choice = choice;
@@ -158,7 +159,7 @@ class SSPGameManager {
     const game = this.games.get(gameId);
     if (!game || game.state !== 'configuring') return;
     if (interaction.user.id !== game.challengerId) {
-      return interaction.reply({ content: '❌ Das ist nicht deine Challenge!', ephemeral: true });
+      return interaction.reply({ content: '❌ Das ist nicht deine Challenge!', flags: MessageFlags.Ephemeral });
     }
 
     game.points = parseInt(value);
@@ -171,7 +172,7 @@ class SSPGameManager {
     if (interaction.user.id !== game.challengerId) return;
 
     if (!game.p1Choice) {
-      return interaction.reply({ content: '❌ Wähle erst eine Waffe!', ephemeral: true });
+      return interaction.reply({ content: '❌ Wähle erst eine Waffe!', flags: MessageFlags.Ephemeral });
     }
 
     // Punkte-Check
@@ -180,7 +181,7 @@ class SSPGameManager {
         const pts = await this.als.getPoints(game.challengerId);
         return interaction.reply({
           content: `❌ Nicht genug Punkte! Du hast **${pts}**, Einsatz: **${game.points}**.`,
-          ephemeral: true
+          flags: MessageFlags.Ephemeral
         });
       }
     }
@@ -233,21 +234,21 @@ class SSPGameManager {
   async handleAccept(interaction, gameId) {
     const game = this.games.get(gameId);
     if (!game || game.state !== 'posted') {
-      return interaction.reply({ content: '❌ Diese Challenge ist nicht mehr aktiv.', ephemeral: true });
+      return interaction.reply({ content: '❌ Diese Challenge ist nicht mehr aktiv.', flags: MessageFlags.Ephemeral });
     }
 
     const userId = interaction.user.id;
 
     // Eigene Challenge ablehnen
     if (userId === game.challengerId) {
-      return interaction.reply({ content: '❌ Du kannst nicht deine eigene Herausforderung annehmen.', ephemeral: true });
+      return interaction.reply({ content: '❌ Du kannst nicht deine eigene Herausforderung annehmen.', flags: MessageFlags.Ephemeral });
     }
 
     // Bereits im Spiel? → nur blocken wenn schon als Akzeptierender in laufender Runde
     if (this.userGames.has(userId)) {
       const existingGame = this.games.get(this.userGames.get(userId));
       if (existingGame && existingGame.state === 'accepted' && existingGame.challengedId === userId) {
-        return interaction.reply({ content: '❌ Du kämpfst bereits in einem laufenden Spiel – wähle erst deine Waffe!', ephemeral: true });
+        return interaction.reply({ content: '❌ Du kämpfst bereits in einem laufenden Spiel – wähle erst deine Waffe!', flags: MessageFlags.Ephemeral });
       }
       // Altes Spiel (configuring/posted) canceln
       this.cancelActiveGame(userId);
@@ -258,14 +259,14 @@ class SSPGameManager {
       if (!this.als.isLinked(userId)) {
         return interaction.reply({
           content: '❌ Nur verifizierte User können Punkte-Kämpfe mitmachen.\nNutze `/link` um deinen Account zu verknüpfen.',
-          ephemeral: true
+          flags: MessageFlags.Ephemeral
         });
       }
       if (!(await this.als.hasEnoughPoints(userId, game.points))) {
         const pts = await this.als.getPoints(userId);
         return interaction.reply({
           content: `❌ Nicht genug Punkte! Du hast **${pts}**, Einsatz: **${game.points}**.`,
-          ephemeral: true
+          flags: MessageFlags.Ephemeral
         });
       }
     }
@@ -302,7 +303,7 @@ class SSPGameManager {
             { label: '📄 Papier', value: 'paper' }
           ])
       )],
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
 
     // 5 min Timeout für Waffenwahl

@@ -6,7 +6,7 @@
  * - /wolpertinger upload - Custom-Avatar hochladen
  */
 
-const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } = require('discord.js');
 const { validateImage } = require('../utils/ImageValidator');
 const naturalSort = require('../utils/naturalSort');
 const { buildUsernameSuggestions } = require('../utils/usernameSuggestions');
@@ -74,7 +74,7 @@ async function handleCustomize(interaction, client) {
   const username = interaction.options.getString('username');
 
   // Defer reply (Customization dauert)
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     // Cooldown-Check
@@ -373,12 +373,12 @@ async function handleUpload(interaction, client) {
   if (reviewMode === 'emoji' && !config.customAvatar?.channelId) {
     await interaction.reply({
       content: '❌ Custom-Avatar-Feature ist nicht konfiguriert.',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
     return;
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     // 1. Cooldown-Check

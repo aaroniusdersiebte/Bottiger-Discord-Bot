@@ -20,6 +20,7 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  MessageFlags,
 } = require('discord.js');
 const downloadImage = require('../utils/downloadImage');
 const { reasonText, STATUS_LABEL, oneLine } = require('../utils/ticketTexts');
@@ -67,7 +68,7 @@ function _reason(res) {
 async function _safeReply(interaction, payload) {
   try {
     if (interaction.deferred || interaction.replied) await interaction.editReply(payload);
-    else await interaction.reply({ ephemeral: true, ...payload });
+    else await interaction.reply({ flags: MessageFlags.Ephemeral, ...payload });
   } catch (err) {
     if (err.code !== 10062) console.warn('[Support] Antwort fehlgeschlagen:', err.message);
   }
@@ -196,7 +197,7 @@ async function _create(interaction, client, draft) {
 
 /** /feedback im zentralen Modus. */
 async function execute(interaction, client) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   const attachment = interaction.options.getAttachment('screenshot');
   if (attachment) {
@@ -228,7 +229,7 @@ async function execute(interaction, client) {
 }
 
 async function _handleVote(interaction, client, number) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const res = await client.supportCentral.vote(number, interaction.user.id);
   if (!res.ok) {
     const text = res.error === 'not_found'
@@ -273,7 +274,7 @@ async function handleInteraction(interaction, client) {
   // 2) Formular abgeschickt -> Ähnlich-Suche, dann anlegen oder Liste zeigen
   if (interaction.isModalSubmit() && id.startsWith('support_modal:')) {
     const type = id.split(':')[1] === 'bug' ? 'bug' : 'idea';
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     _prune();
     const title = _field(interaction, 'title').trim();
     const text = _field(interaction, 'text').trim();
@@ -348,7 +349,7 @@ async function handleInteraction(interaction, client) {
   if (interaction.isModalSubmit() && id.startsWith('support_reply_modal:')) {
     const n = id.slice('support_reply_modal:'.length);
     if (!NUMBER_RE.test(n)) return true;
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const res = await client.supportCentral.reply(Number(n), interaction.user.id, _field(interaction, 'text'));
     if (!res.ok) {
       const text = {

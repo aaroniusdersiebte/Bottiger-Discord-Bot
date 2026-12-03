@@ -3,7 +3,7 @@
  * (nur zentraler Support-Modus). Den Einmal-Code erzeugt der Nutzer im Dashboard
  * auf aaronius.com; beim Verknüpfen werden seine Discord-Tickets dem Konto zugeordnet.
  */
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { reasonText } = require('../utils/ticketTexts');
 
 module.exports = {
@@ -26,7 +26,7 @@ module.exports = {
       .setDescription('Hebt die Verknüpfung mit deinem aaronius.com-Konto auf')),
 
   async execute(interaction, client) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const central = client.supportCentral;
     if (!central) {
       await interaction.editReply({ content: '🔒 Kontoverknüpfung ist hier nicht verfügbar.' });

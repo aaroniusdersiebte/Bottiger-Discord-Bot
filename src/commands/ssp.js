@@ -8,7 +8,7 @@
  * 4. Jemand nimmt an → wählt Waffe ephemeral → sofortiges Ergebnis
  */
 
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -35,6 +35,6 @@ module.exports = {
     const reply = gm.buildConfigMessage(game.id, isLinked);
     reply.content = oldGameNote + reply.content;
 
-    await interaction.reply({ ...reply, ephemeral: true });
+    await interaction.reply({ ...reply, flags: MessageFlags.Ephemeral });
   }
 };

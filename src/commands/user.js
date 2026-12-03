@@ -5,7 +5,7 @@
  * - /user info - Stats und Wolpertinger anzeigen
  */
 
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { buildUsernameSuggestions } = require('../utils/usernameSuggestions');
 
 module.exports = {
@@ -46,7 +46,7 @@ module.exports = {
 async function handleInfo(interaction, client) {
   const username = interaction.options.getString('username');
 
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     console.log(`[User] Lade User-Daten für ${username}...`);

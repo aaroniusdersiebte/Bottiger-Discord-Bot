@@ -6,7 +6,7 @@
  * - summary: Generiert Kurzfassung aller Commands für Stream-Beschreibung
  */
 
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -47,7 +47,7 @@ module.exports = {
 async function handleSync(interaction, client) {
   const force = interaction.options.getBoolean('force') || false;
 
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     console.log(`[Docs] Sync gestartet von ${interaction.user.tag} (force: ${force})`);
@@ -80,7 +80,7 @@ async function handleSync(interaction, client) {
  * Generiert Kurzfassung für Stream-Beschreibung
  */
 async function handleSummary(interaction, client) {
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   try {
     const summary = client.docsService.generateStreamSummary();
@@ -100,7 +100,7 @@ async function handleSummary(interaction, client) {
       for (let i = 0; i < chunks.length; i++) {
         await interaction.followUp({
           content: `**Teil ${i + 1}/${chunks.length}:**\n\`\`\`\n${chunks[i]}\n\`\`\``,
-          ephemeral: true
+          flags: MessageFlags.Ephemeral
         });
       }
     } else {

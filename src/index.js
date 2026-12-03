@@ -38,7 +38,7 @@ if (process.argv.includes('--deploy')) {
   }
 }
 
-const { Client, GatewayIntentBits, Collection, Partials, ActivityType } = require('discord.js');
+const { Client, GatewayIntentBits, Collection, Partials, ActivityType, MessageFlags } = require('discord.js');
 const feedbackCommand = require('./commands/feedback');
 const config = require('./config');
 const commandRegistry = require('./commands/_registry');
@@ -295,9 +295,9 @@ client.on('interactionCreate', async (interaction) => {
     try {
       const errorMessage = 'Es ist ein Fehler aufgetreten beim Ausführen dieses Commands!';
       if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content: errorMessage, ephemeral: true });
+        await interaction.followUp({ content: errorMessage, flags: MessageFlags.Ephemeral });
       } else {
-        await interaction.reply({ content: errorMessage, ephemeral: true });
+        await interaction.reply({ content: errorMessage, flags: MessageFlags.Ephemeral });
       }
     } catch (err) {
       console.error('[Bot] ❌ Konnte Fehlermeldung nicht senden:', err);
@@ -334,7 +334,7 @@ async function handleBingoSelectMenu(interaction, client) {
     if (!userData) {
       await interaction.followUp({
         content: '❌ Keine aktive Bingo-Karte gefunden. Starte mit `/bingo start`.',
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
       return;
     }
@@ -342,12 +342,12 @@ async function handleBingoSelectMenu(interaction, client) {
     const result = await client.bingoService.markEvent(username, eventId);
 
     if (!result.success) {
-      await interaction.followUp({ content: `❌ ${result.error || 'Event konnte nicht markiert werden'}`, ephemeral: true });
+      await interaction.followUp({ content: `❌ ${result.error || 'Event konnte nicht markiert werden'}`, flags: MessageFlags.Ephemeral });
       return;
     }
 
     if (result.verified) {
-      await interaction.followUp({ content: `✅ Event wurde bestaetigt! Deine Karte wird aktualisiert.`, ephemeral: true });
+      await interaction.followUp({ content: `✅ Event wurde bestaetigt! Deine Karte wird aktualisiert.`, flags: MessageFlags.Ephemeral });
       try {
         const status = await client.bingoService.getStatus();
         if (status && status.verifiedEvents) {
@@ -357,11 +357,11 @@ async function handleBingoSelectMenu(interaction, client) {
         console.error('[Bot] Bingo Karten-Update Fehler:', updateErr.message);
       }
     } else {
-      await interaction.followUp({ content: `⏳ Event gemeldet! Warte auf Bestaetigung vom Streamer...`, ephemeral: true });
+      await interaction.followUp({ content: `⏳ Event gemeldet! Warte auf Bestaetigung vom Streamer...`, flags: MessageFlags.Ephemeral });
     }
   } catch (err) {
     console.error('[Bot] Bingo Select-Menu Fehler:', err);
-    try { await interaction.followUp({ content: '❌ Ein Fehler ist aufgetreten.', ephemeral: true }); } catch { /* ignore */ }
+    try { await interaction.followUp({ content: '❌ Ein Fehler ist aufgetreten.', flags: MessageFlags.Ephemeral }); } catch { /* ignore */ }
   }
 }
 
@@ -391,7 +391,7 @@ async function handleSSPInteraction(interaction, client) {
     console.error('[SSP] Interaction-Fehler:', err);
     try {
       if (!interaction.replied && !interaction.deferred) {
-        await interaction.reply({ content: '❌ Ein Fehler ist aufgetreten.', ephemeral: true });
+        await interaction.reply({ content: '❌ Ein Fehler ist aufgetreten.', flags: MessageFlags.Ephemeral });
       }
     } catch { /* ignore */ }
   }

@@ -2,7 +2,7 @@
  * /tickets - eigene Tickets im zentralen Ticket-System (nur zentraler Support-Modus;
  * ohne ihn wird der Befehl weder geladen noch registriert, siehe commands/_filter.js).
  */
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { STATUS_EMOJI, STATUS_LABEL, TYPE_EMOJI, oneLine, reasonText, mdEscape } = require('../utils/ticketTexts');
 
 const MAX_LIST = 15;
@@ -15,7 +15,7 @@ module.exports = {
     .setDescription('Zeigt deine Bug-Meldungen und Ideen mit Status'),
 
   async execute(interaction, client) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     if (!client.supportCentral) {
       await interaction.editReply({ content: '🔒 Das Ticket-System ist hier nicht verfügbar.' });
       return;

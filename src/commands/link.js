@@ -10,7 +10,7 @@
  * 4. Bot pollt und sendet DM-Bestätigung
  */
 
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -26,7 +26,7 @@ module.exports = {
     if (currentLink) {
       return interaction.reply({
         content: `ℹ️ Dein Account ist bereits mit **${currentLink}** verknüpft.\nUm den Account zu ändern, nutze zuerst \`/unlink\`.`,
-        ephemeral: true
+        flags: MessageFlags.Ephemeral
       });
     }
 
@@ -39,7 +39,7 @@ module.exports = {
         `Tippe folgenden Befehl im **Twitch- oder YouTube-Chat**:\n` +
         `\`\`\`!linkdiscord ${code}\`\`\`\n` +
         `Der Code läuft in **${expiresMin} Minuten** ab.`,
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
 
     console.log(`[Link] Pending Link erstellt: Discord ${discordId} (Code: ${code})`);
